@@ -1,4 +1,4 @@
-"""Extract common receipt fields using transparent, editable heuristics."""
+"""Extract reviewable receipt fields with conservative, editable heuristics."""
 from __future__ import annotations
 
 import re
@@ -7,33 +7,30 @@ from typing import Any
 
 from .transaction_classifier import classify_transaction
 
-AMOUNT_RE = re.compile(r"(?<!\w)(?:PKR|Rs\.?|Rupees)?\s*([0-9][0-9,]*(?:\.\d{1,2})?)(?!\w)", re.I)
-DATE_PATTERNS = [
-    re.compile(r"\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b"),
-    re.compile(r"\b(\d{4}[/-]\d{1,2}[/-]\d{1,2})\b"),
-]
-TOTAL_WORDS = ("grand total", "net total", "total", "amount due", "payable", "کل رقم", "ٹوٹل")
+NUMBER_RE = re.compile(r"(?<![\w/.-])(?:PKR\s*|Rs\.?\s*|Rupees\s*)?([0-9][0-9,]*(?:\.\d{1,2})?)(?![\w/.-])", re.I)
+DATE_RE = re.compile(r"\b(\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b")
+TOTAL_RE = re.compile(r"^\s*(?:grand\s+total|net\s+total|total\s+amount|total|amount\s+due|payable|کل\s*رقم|ٹوٹل)\b", re.I)
+DATE_LABEL_RE = re.compile(r"^\s*(?:date|dated|invoice\s*date|bill\s*date)\b", re.I)
 SUPPLIER_WORDS = ("supplier", "vendor", "seller", "shop", "store", "dealer")
 
 
 def _parse_date(text: str) -> str | None:
-    for pattern in DATE_PATTERNS:
-        match = pattern.search(text)
-        if not match:
+    match = DATE_RE.search(text or "")
+    if not match:
+        return None
+    raw = match.group(1)
+    formats = ("%Y-%m-%d", "%Y/%m/%d", "%d/%m/%Y", "%d-%m-%Y", "%d/%m/%y", "%d-%m-%y")
+    for fmt in formats:
+        try:
+            return datetime.strptime(raw, fmt).date().isoformat()
+        except ValueError:
             continue
-        raw = match.group(1)
-        for fmt in ("%d/%m/%Y", "%d-%m-%Y", "%d/%m/%y", "%d-%m-%y",
-                    "%Y-%m-%d", "%Y/%m/%d", "%m/%d/%Y", "%m-%d-%Y"):
-            try:
-                return datetime.strptime(raw, fmt).date().isoformat()
-            except ValueError:
-                pass
     return None
 
 
 def _money_values(text: str) -> list[float]:
-    values = []
-    for match in AMOUNT_RE.finditer(text):
+    values: list[float] = []
+    for match in NUMBER_RE.finditer(text or ""):
         try:
             value = float(match.group(1).replace(",", ""))
             if value >= 0:
@@ -50,46 +47,57 @@ def _supplier(lines: list[str]) -> str | None:
             cleaned = re.sub(r"(?i)\b(supplier|vendor|seller|shop|store|dealer)\b\s*:?\s*", "", line).strip()
             if cleaned:
                 return cleaned[:120]
-    # A receipt often starts with the shop name; treat this only as a low-confidence guess.
+    # The first line is only a tentative supplier candidate; the UI must ask for confirmation.
     return lines[0][:120] if lines else None
 
 
 def extract_receipt_fields(text: str, source_name: str = "") -> dict[str, Any]:
-    """Extract likely receipt data. All heuristic fields must be user-verified."""
+    """Extract likely fields. Never infer a grand total from the largest number."""
     lines = [line.strip() for line in (text or "").splitlines() if line.strip()]
     full_text = "\n".join(lines)
     date = _parse_date(full_text)
 
     total = None
     for line in lines:
-        if any(word in line.lower() for word in TOTAL_WORDS):
+        if TOTAL_RE.search(line):
             values = _money_values(line)
             if values:
                 total = values[-1]
-    all_amounts = _money_values(full_text)
-    if total is None and all_amounts:
-        total = max(all_amounts)
 
-    # Conservative line-item candidates: description followed by one or more numeric values.
-    items = []
+    items: list[dict[str, Any]] = []
     for line in lines:
+        if TOTAL_RE.search(line) or DATE_LABEL_RE.search(line):
+            continue
         values = _money_values(line)
         if not values:
             continue
-        description = AMOUNT_RE.sub("", line).strip(" :-|")
-        if not description or any(word in description.lower() for word in TOTAL_WORDS):
+        description = NUMBER_RE.sub("", line).strip(" :-|")
+        if not description:
             continue
         category = classify_transaction(description)
-        if category != "other":
-            items.append({
-                "description": description[:160],
-                "category": category,
-                "quantity": None,
-                "unit": None,
-                "unit_price": values[-1] if len(values) > 1 else None,
-                "amount": values[-1],
-                "confidence": "low",
-            })
+        amount = values[-1]
+        quantity = values[0] if len(values) > 1 else None
+        items.append({
+            "description": description[:160],
+            "category": category,
+            "quantity": quantity,
+            "unit": None,
+            "unit_price": values[-1] if len(values) > 2 else None,
+            "amount": amount,
+            "confidence": "low" if category == "other" or len(values) > 1 else "medium",
+            "source_line": line[:240],
+        })
+
+    notes = [
+        "OCR and extracted fields are estimates; verify every value against the original document.",
+        "Dates with an ambiguous day/month order are interpreted using day/month/year, as commonly used in Pakistan.",
+        "A total is returned only when an explicit total label is detected; otherwise it remains unknown.",
+        "Line-item amounts and quantities are heuristic candidates and require farmer confirmation.",
+    ]
+    if not lines:
+        notes.append("No readable text was extracted from this document.")
+    if total is None:
+        notes.append("No explicit grand total was detected.")
 
     return {
         "source_name": source_name,
@@ -100,8 +108,5 @@ def extract_receipt_fields(text: str, source_name: str = "") -> dict[str, Any]:
         "items": items,
         "raw_text": full_text,
         "needs_review": True,
-        "extraction_notes": [
-            "OCR and field extraction are estimates; verify every value against the original document.",
-            "If no explicit total is found, the largest detected amount is used only as a tentative total."
-        ],
+        "extraction_notes": notes,
     }
