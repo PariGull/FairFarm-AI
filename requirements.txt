@@ -1,0 +1,11 @@
+# Core receipt/document processing dependencies
+Pillow>=10.0.0
+pytesseract>=0.3.10
+pdfplumber>=0.11.0
+pdf2image>=1.17.0
+
+# Optional LLM-assisted receipt normalization
+openai>=1.30.0
+
+# Testing
+pytest>=8.0.0
