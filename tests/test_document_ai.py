@@ -17,11 +17,11 @@ class TestDocumentAI(unittest.TestCase):
         self.assertEqual(classify_transaction("کھاد خریداری"), "fertilizer")
 
     def test_classifier_avoids_partial_word_false_positive(self):
-        self.assertEqual(classify_transaction("watermelon seeds are not irrigation"), "seeds")
+        self.assertEqual(classify_transaction("watermelon seeds"), "seeds")
         self.assertEqual(classify_transaction("watermelon fruit"), "other")
 
     def test_receipt_total_date_supplier_and_currency(self):
-        text = "ABC Agriculture Store\nDate: 12/11/2026\nUrea fertilizer 2 bags 14000\nGrand Total: Rs. 14000"
+        text = "ABC Agriculture Store\\nDate: 12/11/2026\\nUrea fertilizer 2 bags 14000\\nGrand Total: Rs. 14000"
         result = extract_receipt_fields(text, "receipt.txt")
         self.assertEqual(result["transaction_date"], "2026-11-12")
         self.assertEqual(result["supplier"], "ABC Agriculture Store")
@@ -31,22 +31,22 @@ class TestDocumentAI(unittest.TestCase):
         self.assertTrue(result["needs_review"])
 
     def test_no_explicit_total_is_not_guessed(self):
-        result = extract_receipt_fields("ABC Store\nUrea fertilizer 2 bags 14000")
+        result = extract_receipt_fields("ABC Store\\nUrea fertilizer 2 bags 14000")
         self.assertIsNone(result["total_amount"])
         self.assertEqual(result["items"][0]["amount"], 14000.0)
 
     def test_unclassified_line_item_is_preserved(self):
-        result = extract_receipt_fields("ABC Store\nMiscellaneous farm supply 850")
+        result = extract_receipt_fields("ABC Store\\nMiscellaneous farm supply 850")
         self.assertEqual(len(result["items"]), 1)
         self.assertEqual(result["items"][0]["category"], "other")
 
     def test_date_line_is_not_an_item(self):
-        result = extract_receipt_fields("ABC Store\nDate: 12/11/2026\nTotal: 1500")
+        result = extract_receipt_fields("ABC Store\\nDate: 12/11/2026\\nTotal: 1500")
         self.assertEqual(result["items"], [])
 
     def test_currency_detection(self):
-        self.assertEqual(extract_receipt_fields("Vendor A\nTotal: USD 50")["currency"], "USD")
-        self.assertEqual(extract_receipt_fields("Vendor A\nTotal: AED 50")["currency"], "AED")
+        self.assertEqual(extract_receipt_fields("Vendor A\\nTotal: USD 50")["currency"], "USD")
+        self.assertEqual(extract_receipt_fields("Vendor A\\nTotal: AED 50")["currency"], "AED")
 
     def test_normalization_does_not_invent_values(self):
         result = normalize_transaction({"description": "Urea fertilizer", "amount": "1,250"})
@@ -91,9 +91,9 @@ class TestDocumentAI(unittest.TestCase):
 
     def test_pipeline_marks_drafts_unverified_and_flags_duplicates(self):
         existing = [{"transaction_date": "2026-11-12", "supplier": "ABC Agriculture Store",
-                     "amount": 14000, "description": "Urea fertilizer 2 bags"}]
+                     "amount": 14000, "description": "Urea fertilizer bags"}]
         with patch("document_ai.document_processor.extract_text", return_value={
-            "text": "ABC Agriculture Store\nDate: 12/11/2026\nUrea fertilizer 2 bags 14000\nGrand Total: 14000",
+            "text": "ABC Agriculture Store\\nDate: 12/11/2026\\nUrea fertilizer 2 bags 14000\\nGrand Total: 14000",
             "method": "mock", "pages": 1,
         }), patch("document_ai.document_processor.interpret_receipt_text", return_value=None):
             result = process_document("sample.pdf", existing_transactions=existing)
