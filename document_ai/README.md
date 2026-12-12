@@ -1,17 +1,16 @@
 # FairFarm AI — Document Intelligence
 
-This module converts farmer receipts and invoices into structured, reviewable transaction records.
+This module converts farmer receipts and invoices into structured, reviewable transaction drafts.
 
 ## Capabilities
 
-- Read text-based PDF receipts.
+- Read text-based PDF receipts and invoices.
 - OCR image receipts (JPG, PNG, TIFF, BMP, WEBP).
 - OCR scanned PDFs when the optional PDF rendering dependencies are installed.
-- Extract likely date, supplier, total, and line-item descriptions.
-- Classify common farm expenses.
-- Normalize transaction records.
-- Flag missing or inconsistent values.
-- Detect possible duplicate records without deleting anything.
+- Extract tentative dates, supplier names, totals, and line items.
+- Classify common farm expenses while preserving unknown categories for review.
+- Normalize transaction records and validate amounts, dates, quantities, and types.
+- Flag possible duplicate transactions without deleting or merging records.
 - Optionally use an LLM to interpret ambiguous receipt text.
 
 ## Setup (Windows PowerShell)
@@ -42,19 +41,26 @@ print(result["receipt_summary"])
 for row in result["transactions"]:
     print(row["data"])
     print(row["validation"])
+    print(row["possible_duplicate_indexes"])
 ```
+
+To compare extracted transactions with existing records, pass them as `existing_transactions=[...]`. Duplicate matches are suggestions only; the application must ask the farmer before merging or discarding anything.
 
 For Urdu text, pass an installed Tesseract language code such as `urd` (the Urdu trained data must be installed): `process_document(path, ocr_language="eng+urd")`.
 
 ## Optional LLM helper
 
-Set `OPENAI_API_KEY` and optionally `FAIRFARM_LLM_MODEL`. Then call `interpret_receipt_text(raw_text)` from `document_ai.llm_processor`. The LLM is optional; the OCR and rule-based pipeline can run without an API key.
+Set `OPENAI_API_KEY` and optionally `FAIRFARM_LLM_MODEL`. Then call `interpret_receipt_text(raw_text)` from `document_ai.llm_processor`. The LLM is optional; OCR and rule-based processing do not require an API key.
 
-## Data-quality rule
+## Data-quality and financial safeguards
 
-OCR output is a draft, not confirmed financial data. The pipeline always marks the document for user review. The farmer must verify and correct extracted values before records are used for profit/loss analysis. This module does not decide whether a purchase was wasteful; the financial analytics component performs that analysis using verified records and relevant farm context.
+OCR output is a draft, not confirmed financial data. Every result is marked for user review, and the pipeline does not save records to a database. Missing totals remain unknown: the largest number on a receipt is never assumed to be the grand total. Unclassified line items are retained for correction rather than dropped.
+
+A high expense is not automatically a financial loss. This module does not decide whether a purchase was wasteful; financial analysis must use verified transactions and relevant farm context. Actual profit calculations also require sales/revenue records.
 
 ## Tests
+
+Run from the repository root:
 
 ```powershell
 python -m unittest discover -s tests -v
