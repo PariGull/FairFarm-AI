@@ -1,18 +1,18 @@
-# FairFarm AI — Member 1: Document Intelligence
+# FairFarm AI — Document Intelligence
 
 This module converts farmer receipts and invoices into structured, reviewable transaction records.
 
-## Responsibilities covered
+## Capabilities
 
 - Read text-based PDF receipts.
 - OCR image receipts (JPG, PNG, TIFF, BMP, WEBP).
 - OCR scanned PDFs when the optional PDF rendering dependencies are installed.
-- Extract likely date, supplier, total and line-item descriptions.
+- Extract likely date, supplier, total, and line-item descriptions.
 - Classify common farm expenses.
 - Normalize transaction records.
 - Flag missing or inconsistent values.
 - Detect possible duplicate records without deleting anything.
-- Optionally use an LLM to interpret ambiguous text.
+- Optionally use an LLM to interpret ambiguous receipt text.
 
 ## Setup (Windows PowerShell)
 
@@ -50,9 +50,9 @@ For Urdu text, pass an installed Tesseract language code such as `urd` (the Urdu
 
 Set `OPENAI_API_KEY` and optionally `FAIRFARM_LLM_MODEL`. Then call `interpret_receipt_text(raw_text)` from `document_ai.llm_processor`. The LLM is optional; the OCR and rule-based pipeline can run without an API key.
 
-## Important data-quality rule
+## Data-quality rule
 
-OCR output is a draft, not confirmed financial data. The pipeline always marks the document for user review. The farmer must verify and correct the extracted values before the records are used for profit/loss analysis. This module does not decide whether a purchase was wasteful; Member 2's financial engine performs that analysis using verified records and relevant farm context.
+OCR output is a draft, not confirmed financial data. The pipeline always marks the document for user review. The farmer must verify and correct extracted values before records are used for profit/loss analysis. This module does not decide whether a purchase was wasteful; the financial analytics component performs that analysis using verified records and relevant farm context.
 
 ## Tests
 
