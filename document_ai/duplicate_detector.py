@@ -13,13 +13,11 @@ def _normalized(value: Any) -> str:
 
 def document_fingerprint(raw_text: str) -> str:
     normalized = _normalized(raw_text)
-    if not normalized:
-        return ""
-    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest() if normalized else ""
 
 
 def transaction_fingerprint(transaction: dict[str, Any]) -> str:
-    date = _normalized(transaction.get("transaction_date"))
+    tx_date = _normalized(transaction.get("transaction_date"))
     supplier = _normalized(transaction.get("supplier"))
     description = _normalized(transaction.get("description"))
     raw_amount = transaction.get("amount")
@@ -27,10 +25,10 @@ def transaction_fingerprint(transaction: dict[str, Any]) -> str:
         amount = str(Decimal(str(raw_amount).replace(",", "")).quantize(Decimal("0.01"))) if raw_amount not in (None, "") else ""
     except (InvalidOperation, ValueError):
         amount = _normalized(raw_amount)
-    # Do not let records with no identifying fields all become duplicates.
-    if not any((date, supplier, description, amount)):
+    # Require an amount and at least one other identifier to avoid false matches.
+    if not amount or not any((tx_date, supplier, description)):
         return ""
-    parts = [date, supplier, amount, description]
+    parts = [tx_date, supplier, amount, description]
     return hashlib.sha256("|".join(parts).encode("utf-8")).hexdigest()
 
 
