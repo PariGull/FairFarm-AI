@@ -8,7 +8,7 @@ FairFarm AI is an intelligent agricultural financial management platform that he
 - **Financial Analytics & Optimization:** revenue and profit calculations, cost analysis, potential loss detection, forecasting, and mathematical optimization.
 - **Application & Integration:** farmer-facing application, upload and review screens, dashboards, visualizations, and integration of the platform's components.
 
-The document-intelligence code is available in the `document_ai/` package. It extracts draft transaction data from receipts and invoices. Farmers must review extracted information before records are used for financial decisions.
+The document-intelligence package extracts draft transaction data from receipts and invoices. Farmers must review extracted information before records are used for financial decisions.
 
 ## Core principle
 
