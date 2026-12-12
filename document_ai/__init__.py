@@ -1,4 +1,4 @@
-"""FairFarm AI document intelligence module (Member 1)."""
+"""FairFarm AI document intelligence module."""
 
 from .document_processor import process_document
 from .receipt_extractor import extract_receipt_fields
