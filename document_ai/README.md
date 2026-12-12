@@ -1,6 +1,6 @@
 # FairFarm AI — Document Intelligence
 
-This module converts farmer receipts and invoices into structured, reviewable transaction drafts.
+This module converts farmer receipts and invoices into structured, reviewable transaction drafts. It supports English and installed Tesseract language packs.
 
 ## Capabilities
 
