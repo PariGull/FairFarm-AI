@@ -77,7 +77,7 @@ class TestDocumentAI(unittest.TestCase):
 
     def test_pipeline_marks_results_as_unverified_and_flags_duplicates(self):
         existing = [{"transaction_date": "2026-11-12", "supplier": "ABC Agriculture Store",
-                     "amount": 14000, "description": "Urea fertilizer 2 bags"}]
+                     "amount": 14000, "description": "Urea fertilizer bags"}]
         with patch("document_ai.document_processor.extract_text", return_value={
             "text": "ABC Agriculture Store\nDate: 12/11/2026\nUrea fertilizer 2 bags 14000\nGrand Total: 14000",
             "method": "mock", "pages": 1,
