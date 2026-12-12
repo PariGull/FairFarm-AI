@@ -1,4 +1,4 @@
-# FairFarm AI — Member 1: Document Intelligence
+# FairFarm AI — Document Intelligence
 
 This module converts farmer receipts and invoices into structured, reviewable transaction records.
 
@@ -52,7 +52,7 @@ Set `OPENAI_API_KEY` and optionally `FAIRFARM_LLM_MODEL`. Then call `interpret_r
 
 ## Important data-quality rule
 
-OCR output is a draft, not confirmed financial data. The pipeline always marks the document for user review. The farmer must verify and correct the extracted values before the records are used for profit/loss analysis. This module does not decide whether a purchase was wasteful; Member 2's financial engine performs that analysis using verified records and relevant farm context.
+OCR output is a draft, not confirmed financial data. The pipeline always marks the document for user review. The farmer must verify and correct the extracted values before the records are used for profit/loss analysis. This module does not decide whether a purchase was wasteful; the financial engine performs that analysis using verified records and relevant farm context.
 
 ## Tests
 
