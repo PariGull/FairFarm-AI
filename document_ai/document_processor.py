@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from .data_cleaner import normalize_transaction
-from .duplicate_detector import document_fingerprint
+from .duplicate_detector import document_fingerprint, find_possible_duplicates
 from .ocr_engine import extract_text
 from .receipt_extractor import extract_receipt_fields
 from .validation import validate_transaction
@@ -17,15 +17,13 @@ def process_document(
     farm_id: str | None = None,
     season: str | None = None,
     ocr_language: str = "eng",
+    existing_transactions: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Read a receipt/invoice and return extracted, reviewable transactions.
-
-    This function does not write to a database. Member 2/3 can persist the
-    verified transaction objects after the farmer confirms them.
-    """
+    """Return draft transactions for farmer review; this function never saves data."""
     path = Path(file_path)
     ocr = extract_text(path, language=ocr_language)
     receipt = extract_receipt_fields(ocr["text"], source_name=path.name)
+    existing = existing_transactions or []
 
     transactions = []
     for item in receipt.get("items", []):
@@ -43,11 +41,11 @@ def process_document(
         transactions.append({
             "data": transaction,
             "validation": validate_transaction(transaction),
+            "possible_duplicate_indexes": find_possible_duplicates(transaction, existing),
         })
 
     total = receipt.get("total_amount")
     if not transactions and total is not None:
-        # Keep the total as one unclassified record rather than silently dropping it.
         transaction = normalize_transaction({
             "transaction_date": receipt.get("transaction_date"),
             "description": "Receipt total - item details not identified",
@@ -64,6 +62,7 @@ def process_document(
         transactions.append({
             "data": transaction,
             "validation": validate_transaction(transaction),
+            "possible_duplicate_indexes": find_possible_duplicates(transaction, existing),
         })
 
     return {
@@ -78,7 +77,9 @@ def process_document(
             "total_amount": total,
             "currency": receipt.get("currency", "PKR"),
             "needs_review": True,
+            "extraction_notes": receipt.get("extraction_notes", []),
         },
         "transactions": transactions,
         "status": "needs_user_verification",
+        "can_save": False,
     }
