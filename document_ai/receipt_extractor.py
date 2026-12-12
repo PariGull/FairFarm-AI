@@ -42,12 +42,10 @@ def _money_values(text: str) -> list[float]:
 
 def _supplier(lines: list[str]) -> str | None:
     for line in lines[:8]:
-        lower = line.lower()
-        if any(word in lower for word in SUPPLIER_WORDS):
-            cleaned = re.sub(r"(?i)\b(supplier|vendor|seller|shop|store|dealer)\b\s*:?\s*", "", line).strip()
-            if cleaned:
-                return cleaned[:120]
-    # The first line is only a tentative supplier candidate; the UI must ask for confirmation.
+        match = re.match(r"(?i)^\s*(supplier|vendor|seller|shop|store|dealer)\s*:\s*(.+)$", line)
+        if match:
+            return match.group(2).strip()[:120]
+    # Preserve a first-line shop name such as "ABC Agriculture Store" as a tentative candidate.
     return lines[0][:120] if lines else None
 
 
