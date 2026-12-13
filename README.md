@@ -1,15 +1,41 @@
-# FairFarm-AI
+# FairFarm AI
 
-FairFarm AI is an intelligent agricultural financial management platform that helps farmers track expenses, analyze income, identify potential financial inefficiencies, and understand farming profitability using document processing, OCR, and financial analytics.
+A farmer-friendly farm finance dashboard built with Next.js for deployment on Vercel.
 
-## Main components
+## Vercel interface
 
-- **Document Intelligence:** receipt and invoice OCR, field extraction, expense classification, data cleaning, duplicate detection, and validation. See [document_ai/README.md](document_ai/README.md).
-- **Financial Analytics & Optimization:** revenue and profit calculations, cost analysis, potential loss detection, forecasting, and mathematical optimization.
-- **Application & Integration:** farmer-facing application, upload and review screens, dashboards, visualizations, and integration of the platform's components.
+- Simple overview of recorded income, expenses, profit/loss and record count.
+- Manual income and expense entry in PKR.
+- Receipt-image OCR in the browser using Tesseract.js (English).
+- Editable receipt draft; the farmer must verify extracted values before saving.
+- Expense category breakdown and plain-language explanations.
+- Responsive layout for mobile and desktop.
+- Browser-local storage for this first version; no account or cloud database is configured.
 
-The document-intelligence package extracts draft transaction data from receipts and invoices. Farmers must review extracted information before records are used for financial decisions.
+## Existing Python document intelligence
 
-## Core principle
+The original `document_ai/` Python package is retained. It contains OCR/text extraction, receipt field extraction, transaction classification, normalization, validation and duplicate suggestions. Its OCR pipeline depends on Tesseract and, for scanned PDFs, Poppler. Those native executables are not automatically available in a standard Vercel deployment.
 
-A high expense is not automatically a financial loss. FairFarm AI should flag possible inefficiencies for investigation and show the assumptions behind any estimated savings. Actual profit calculations also require sales/revenue records; cost optimization may require crop, acreage, yield, and resource constraints.
+The Vercel UI therefore uses browser-side Tesseract.js for English image receipts in this initial version. PDF OCR and Urdu OCR are not enabled in this frontend yet.
+
+## Run locally
+
+Install Node.js 20 or later, then run:
+
+    npm install
+    npm run dev
+
+Open http://localhost:3000.
+
+## Deploy on Vercel
+
+1. Import this GitHub repository into Vercel.
+2. Select the `feature/vercel-farmer-friendly-ui` branch until the pull request is reviewed and merged, or deploy the merged `main` branch.
+3. Use the Next.js framework preset and `npm run build` as the build command.
+4. No environment variables are required for the current interface.
+
+## Scope and important limitations
+
+This is a functional frontend prototype, not yet a multi-user production finance system. Records are stored only in the current browser on the current device. There is no authentication, database, cloud backup, or server-side Python API connection yet. Add secure authentication, database persistence, server-side validation and backup before storing important farm records or using it commercially.
+
+Profit is calculated as recorded income minus recorded expenses. Potential savings are not fabricated: a high cost is not automatically waste, and optimization requires farm-specific crop, acreage, yield, input and resource constraints.
